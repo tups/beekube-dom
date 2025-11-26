@@ -1,4 +1,6 @@
 // Gestionnaire d'evenement
+import {isNodeList} from "./Object";
+
 const EVENT_ON = 1;
 const EVENT_OFF = 0;
 
@@ -136,7 +138,7 @@ function fireEvent(objs, evts, data = false, options = {"bubbles":true, "cancela
         return false;
     }
 
-    objs = objs instanceof NodeList || Array.isArray(objs) ? Array.from(objs) : [objs];
+    objs = objs instanceof NodeList || isNodeList(objs) || Array.isArray(objs) ? Array.from(objs) : [objs];
     objs.forEach(obj => {
         fireEventElement(obj, evts, data, options);
     });

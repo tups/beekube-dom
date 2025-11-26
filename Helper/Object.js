@@ -32,5 +32,12 @@ function cloneObject(src) {
     return target;
 }
 
+function isNodeList(el) {
+    return typeof el.length == 'number'
+      && typeof el.item == 'function'
+      && typeof el.nextNode == 'function'
+      && typeof el.reset == 'function';
+}
 
-export {cloneObject, isObject};
+
+export {cloneObject, isObject, isNodeList};
