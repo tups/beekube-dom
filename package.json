@@ -1,6 +1,6 @@
 {
   "name": "beekube-dom",
-  "version": "0.0.33",
+  "version": "0.0.34",
   "description": "Helper JavaScript for manipulate DOM and the events",
   "main": "index.js",
   "repository": {

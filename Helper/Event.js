@@ -7,6 +7,9 @@ const EVENT_OFF = 0;
 
 
 function dispatchTypeEvent(status, eventObject) {
+    if (!eventObject.element || typeof eventObject.element.addEventListener !== 'function') {
+        return;
+    }
     switch (status) {
         case EVENT_ON:
             eventObject.element.addEventListener(eventObject.type, eventObject.listener, eventObject.options);
