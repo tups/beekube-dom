@@ -191,6 +191,12 @@ function reccursiveAssignVariables(templateCurrent, templateRenderCurrent, conte
             }
           } else {
             switch (true) {
+              case elementParent[elementIndex] === undefined:
+                // Désynchronisation template / mapping DOM : on n'écrase pas le DOM,
+                // setVariable retombera en mode string. À investiguer si ce warn apparaît.
+                console.warn('DOMModule: élément "' + elementIndex + '" absent du mapping DOM', elementParent);
+                element = null;
+                break;
               case elementName === "Component":
                 element = elementParent[elementIndex];
                 break;
@@ -520,10 +526,11 @@ function updateValueInDOM(oldValue, value, typeDiff, name, typeIndex, element, p
           // Suppression Ancienne éléments
           if (child instanceof CreateElementDOM) {
             child.destroy();
+          } else if (child.hasOwnProperty('DOM')) {
+            child.DOM.remove();
           } else {
-            if (child.hasOwnProperty('DOM')) {
-              child.DOM.remove();
-            }
+            // Format map {tag: {DOM, children}} (sémantique du render initial)
+            deleteChildElement(indexChild, child);
           }
         }
         element[name] = [];
@@ -531,8 +538,10 @@ function updateValueInDOM(oldValue, value, typeDiff, name, typeIndex, element, p
       }
 
       // Création du nouvelle élément
+      // On stocke la map keyée (.DOM) pour rester cohérent avec le render initial
+      // (cf. CreateElementDOM : thisDOM[typeElementKey]['children'] = children.DOM)
       if (ADD_NEW) {
-        element[name] = new CreateElementDOM(value, elementDOM);
+        element[name] = new CreateElementDOM(value, elementDOM).DOM;
       }
 
       break;
