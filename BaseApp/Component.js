@@ -112,7 +112,7 @@ class Component {
         this.beforeDestroy();
 
         // Remove All DOM
-        if (!!this.DOMModule) {
+        if (this.DOMModule) {
             this.DOMModule.deleteDOM();
             // On libère la référence au module (le `delete this` précédent était un no-op).
             this.DOMModule = null;

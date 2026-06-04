@@ -25,6 +25,8 @@
     "url": "git+https://github.com/tups/beekube-dom.git"
   },
   "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
@@ -39,7 +41,10 @@
   "author": "Damien TUPINIER",
   "license": "MIT",
   "devDependencies": {
+    "@eslint/js": "^9.39.4",
     "@vitest/coverage-v8": "^2.1.9",
+    "eslint": "^9.39.4",
+    "globals": "^17.6.0",
     "jsdom": "^25.0.1",
     "vitest": "^2.1.9"
   },

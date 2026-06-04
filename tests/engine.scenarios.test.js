@@ -7,7 +7,7 @@
  * Objectif : exercer le chemin de mise à jour (compare → updateTemplate →
  * recursiveUpdateValuePath → updateValueInDOM) là où les crashs se produisent.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import Component from '../BaseApp/Component.js';
 
 let destroyed = [];

@@ -119,7 +119,7 @@ function CreateElementDOM(dataJson, parentElement, type, indexInsert) {
                                 }
 
                                 for (let thisClass in classes) {
-                                    if (!!classes[thisClass]) {
+                                    if (classes[thisClass]) {
                                         elem.classList.add(classes[thisClass]);
                                     }
                                 }
@@ -136,7 +136,7 @@ function CreateElementDOM(dataJson, parentElement, type, indexInsert) {
                     }
                 }
 
-                if (!!parentElement) {
+                if (parentElement) {
                     if (indexInsert === null || !parentElement.children.hasOwnProperty(indexInsert)) {
                         parentElement.appendChild(elem);
                     } else {

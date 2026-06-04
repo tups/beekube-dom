@@ -251,10 +251,10 @@ const SET_VARIABLE_DOM = 2;
 
 /**
  * Transmettre les propriétés au Composent enfant
- * @param component
- * @param context
+ * @param _component
+ * @param _context
  */
-function setVariableOnComponent(component, context) {
+function setVariableOnComponent(_component, _context) {
   // passe maintenant par autre part
 
 }
