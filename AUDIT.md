@@ -259,7 +259,7 @@ casser l'existant), c'est faisable rapidement — voir §9.
 
 ### 🌱 Moyen terme
 - [ ] Couvrir davantage les branches profondes du diff (`DOMModule.js` 78 % → 90 %+).
-- [ ] Évaluer une **réconciliation keyée** dédiée (réordonnancement DOM natif, robustesse accrue).
+- [x] Évaluer une **réconciliation keyée** dédiée (réordonnancement DOM natif) → étude réalisée dans **[`RESEARCH-keyed-reconciliation.md`](./RESEARCH-keyed-reconciliation.md)** (reco : passe post-diff additive + LIS). Implémentation en attente de feu vert.
 - [ ] Renommer les identifiants mal orthographiés via un refactor outillé (QUA-6).
 - [ ] Documenter/migrer le legacy `document.fireEvent` (IE) si la cible navigateur l'exclut.
 - [ ] Ajouter des types (JSDoc `@typedef` ou `.d.ts`) pour le format de template.
