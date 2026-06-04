@@ -17,15 +17,11 @@ function BEM(module) {
             switch (type) {
                 case 'block':
                     return module;
-                    break;
                 case 'element':
                     if (args.element != null) {
                         return module + core.separateur.element + args.element;
-                    } else {
-                        return '';
                     }
-
-                    break;
+                    return '';
                 case 'modifier':
                     if (args.element != null && args.modifier != null) {
                         return module + core.separateur.element + args.element + core.separateur.modifier + args.modifier;
@@ -33,10 +29,10 @@ function BEM(module) {
 
                     if (args.modifier != null) {
                         return module + core.separateur.modifier + args.modifier;
-                    } else {
-                        return '';
                     }
-                    break;
+                    return '';
+                default:
+                    return '';
             }
         }
     };

@@ -1,5 +1,5 @@
-import DOMModule, {getAssignKeyTemplate} from './DOMModule';
-import {cloneObject} from "../Helper/Object";
+import DOMModule, {getAssignKeyTemplate} from './DOMModule.js';
+import {cloneObject} from "../Helper/Object.js";
 import compare from "js-struct-compare";
 
 
@@ -19,10 +19,9 @@ class Component {
     states = {};
 
     /**
-     *
-     * @param {external:Node} element
-     * @param {object} states
-     * @param index int|null
+     * @param {object} states état initial du composant
+     * @param {external:Node} element nœud parent dans lequel monter le composant
+     * @param {number|null} index position d'insertion (null = append)
      */
     constructor(states, element, index = null) {
 
@@ -60,15 +59,24 @@ class Component {
             }
         }
 
-        this.beforeRender();
+        try {
+            this.beforeRender();
 
-        let thisRender = getAssignKeyTemplate(this.render());
-        let templateCompare = compare(this.renderTemplate, thisRender);
-        this.renderTemplate = thisRender;
+            let thisRender = getAssignKeyTemplate(this.render());
+            let templateCompare = compare(this.renderTemplate, thisRender);
 
-        this.DOMModule.render(null, {'compare': templateCompare, 'template': thisRender});
+            this.DOMModule.render(null, {'compare': templateCompare, 'template': thisRender});
 
-        this.afterRender();
+            // On ne mémorise le nouveau template de référence qu'APRÈS une mise à jour
+            // réussie : si render() lève, on évite de désynchroniser template et DOM.
+            this.renderTemplate = thisRender;
+
+            this.afterRender();
+        } catch (error) {
+            // Garde de fiabilité : une exception dans render()/diff ne doit pas
+            // casser l'ensemble de l'application. Le DOM est conservé en l'état.
+            console.error('[beekube-dom] Échec de la mise à jour du composant ; DOM conservé en l\'état.', error);
+        }
     }
 
     get props() {
@@ -106,9 +114,9 @@ class Component {
         // Remove All DOM
         if (!!this.DOMModule) {
             this.DOMModule.deleteDOM();
+            // On libère la référence au module (le `delete this` précédent était un no-op).
+            this.DOMModule = null;
         }
-        // Remove current Component
-        delete this;
     }
 
     setProps(states) {

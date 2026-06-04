@@ -1,5 +1,5 @@
 // Gestionnaire d'evenement
-import {isNodeList} from "./Object";
+import {isNodeList} from "./Object.js";
 
 const EVENT_ON = 1;
 const EVENT_OFF = 0;
@@ -151,8 +151,10 @@ function fireEvent(objs, evts, data = false, options = {"bubbles":true, "cancela
 
 //Returns true if it is a DOM element
 function isElement(o) {
+    // `o != null` est indispensable : `typeof null === "object"`, donc sans cette garde
+    // l'accès à `o.nodeType` lèverait une TypeError sur une cible nulle.
     return (
-        typeof o === "object" && o.nodeType === 1 && typeof o.nodeName === "string"
+        o != null && typeof o === "object" && o.nodeType === 1 && typeof o.nodeName === "string"
     );
 }
 
@@ -179,7 +181,9 @@ const defaultEventOptions = {
     'type': 'click',
     'listener': function () {},
     'options': false,
-    'context': window
+    // Garde : éviter une ReferenceError au chargement du module en environnement sans `window`
+    // (Node/SSR). Les fonctions d'événements ne sont de toute façon utiles que côté navigateur.
+    'context': typeof window !== 'undefined' ? window : undefined
 };
 
 const HelperEvent = {

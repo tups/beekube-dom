@@ -1,8 +1,8 @@
-import CreateElementDOM from '../DOM';
-import {cloneObject} from '../Helper/Object';
-import {getContentVariable} from "../Helper/String";
+import CreateElementDOM from '../DOM.js';
+import {cloneObject} from '../Helper/Object.js';
+import {getContentVariable} from "../Helper/String.js";
 import {Difference} from "js-struct-compare";
-import Component from "./Component";
+import Component from "./Component.js";
 
 /**
  * Permet de générer du DOM HTML à partir d'une template JSON
@@ -49,6 +49,7 @@ function DOMModule(parentNode, template, variables) {
   this.nodeIndex = parentNodeOption.index;
   this.variables = variables;
   this.DOMElement = null;
+  this.elements = [];
 
   this.getTemplateVariables();
   this.render();
@@ -293,8 +294,9 @@ function setVariable(element, attributeName, attributeValue, variablesName, cont
       // Sécurité pour les valeurs null, car le remplace parse le null en string
       variableValue = variableValue === null ? '' : variableValue;
 
-      // Changer le tag par la valeur
-      value = value.replace('{{' + nameVariable + '}}', variableValue);
+      // split/join : remplace TOUTES les occurrences et n'interprète PAS les motifs
+      // spéciaux de String.replace ($&, $1, ...) qui pourraient être présents dans la valeur.
+      value = value.split('{{' + nameVariable + '}}').join(String(variableValue));
     }
   });
   if (type === SET_VARIABLE_DOM) {
@@ -308,10 +310,9 @@ function setVariable(element, attributeName, attributeValue, variablesName, cont
       case 'function':
         break;
       default:
+        // Note : `value`/`checked` ont leurs cas dédiés plus haut. L'ancienne condition
+        // `typeof element.hasAttribute(...) === 'string'` était toujours fausse (branche morte).
         element.setAttribute(attributeName, value);
-        if (element.hasAttribute(attributeName) && typeof element.hasAttribute(attributeName) === 'string') {
-          element[attributeName] = value;
-        }
         break;
     }
   }
@@ -321,13 +322,25 @@ function setVariable(element, attributeName, attributeValue, variablesName, cont
 
 
 function getFirstLevelDOMElements(render) {
+  if (!render || !render.DOMElement || !render.DOMElement.DOM) {
+    return [];
+  }
   const firstLevelKeys = Object.keys(render.DOMElement.DOM);
 
   return firstLevelKeys.map(key => {
     const element = render.DOMElement.DOM[key];
+    if (!element || typeof element !== 'object') {
+      return null;
+    }
+    // Composant de premier niveau : on expose son premier nœud DOM si disponible.
+    if (element instanceof Component) {
+      const els = element.DOMModule && element.DOMModule.elements;
+      return els && els.length ? els[0] : null;
+    }
     const tagName = Object.keys(element)[0];
-    return element[tagName].DOM;
-  });
+    const tagNode = tagName ? element[tagName] : null;
+    return tagNode && tagNode.DOM ? tagNode.DOM : null;
+  }).filter(Boolean);
 }
 
 
@@ -348,9 +361,11 @@ DOMModule.prototype.render = function (context = null, templateCompare = null) {
   let templateWithVariables = assignVariableTemplate(context);
   if (context.DOMElement === null) {
     context.DOMElement = new CreateElementDOM(templateWithVariables, context.parentNode, null, context.nodeIndex);
-    context.elements = getFirstLevelDOMElements(context);
   }
 
+  // Toujours rafraîchir la liste des nœuds racine : auparavant figée au premier rendu,
+  // elle devenait périmée après chaque mise à jour (cause de crashs dans afterRender/afterMount).
+  context.elements = getFirstLevelDOMElements(context);
 };
 
 
@@ -491,6 +506,22 @@ function deleteChildElement(name, element) {
 
 }
 
+/**
+ * Normalise une valeur de classe (string "a b", tableau ["a","b"], undefined/null)
+ * en une liste de jetons exploitable par classList. Évite `undefined.split`/`array.split`.
+ * @param v
+ * @returns {string[]}
+ */
+function toClassTokens(v) {
+  if (Array.isArray(v)) {
+    return v.filter(Boolean);
+  }
+  if (typeof v === 'string') {
+    return v.split(' ').filter(Boolean);
+  }
+  return [];
+}
+
 function updateValueInDOM(oldValue, value, typeDiff, name, typeIndex, element, parentElement, lastPathCurrentRight) {
   let elementDOM = !!element && element.hasOwnProperty('DOM') ? element.DOM : parentElement;
 
@@ -590,18 +621,17 @@ function updateValueInDOM(oldValue, value, typeDiff, name, typeIndex, element, p
           break;
         default:
           switch (name) {
-            case 'class':
-              if (REMOVE_OLD) {
-                if (oldValue !== '') {
-                  elementDOM.classList.remove(...oldValue.split(' '));
-                }
+            case 'class': {
+              const removeTokens = toClassTokens(oldValue);
+              const addTokens = toClassTokens(value);
+              if (REMOVE_OLD && removeTokens.length) {
+                elementDOM.classList.remove(...removeTokens);
               }
-              if (ADD_NEW) {
-                if (value !== '') {
-                  elementDOM.classList.add(...value.split(' '));
-                }
+              if (ADD_NEW && addTokens.length) {
+                elementDOM.classList.add(...addTokens);
               }
               break;
+            }
             case 'textContent':
               if (REMOVE_OLD) {
                 elementDOM.textContent = '';
@@ -632,18 +662,17 @@ function updateValueInDOM(oldValue, value, typeDiff, name, typeIndex, element, p
       break;
     case TYPE_ATTRIBUTE_LIST:
       switch (name) {
-        case 'class':
-          if (REMOVE_OLD) {
-            if (oldValue !== '') {
-              elementDOM.classList.remove(...oldValue.split(' '));
-            }
+        case 'class': {
+          const removeTokens = toClassTokens(oldValue);
+          const addTokens = toClassTokens(value);
+          if (REMOVE_OLD && removeTokens.length) {
+            elementDOM.classList.remove(...removeTokens);
           }
-          if (ADD_NEW) {
-            if (value !== '') {
-              elementDOM.classList.add(...value.split(' '));
-            }
+          if (ADD_NEW && addTokens.length) {
+            elementDOM.classList.add(...addTokens);
           }
           break;
+        }
         default:
           break;
       }
@@ -776,9 +805,33 @@ function updateValue(context, paths, right_value, left_value, typeDiff, template
 function deleteReccursiveDOM(DOM) {
   for (const index in DOM) {
     const element = DOM[index];
+    if (element === null || typeof element !== 'object') {
+      continue;
+    }
+
+    // Composant enfant : on délègue à son propre cycle de destruction
+    // (qui retire ses écouteurs et détruit ses propres enfants).
+    if (element instanceof Component) {
+      element.destroy();
+      continue;
+    }
+
     for (let name in element) {
-      if (element[name].hasOwnProperty('DOM')) {
-        element[name].DOM.remove();
+      const node = element[name];
+      if (node === null || typeof node !== 'object') {
+        continue;
+      }
+      if (node instanceof Component) {
+        node.destroy();
+        continue;
+      }
+      // Descente récursive pour détruire d'éventuels composants imbriqués
+      // avant de retirer le nœud parent.
+      if (node.children) {
+        deleteReccursiveDOM(node.children);
+      }
+      if (node.hasOwnProperty('DOM') && node.DOM && typeof node.DOM.remove === 'function') {
+        node.DOM.remove();
       }
     }
   }

@@ -2,14 +2,33 @@
   "name": "beekube-dom",
   "version": "0.0.34",
   "description": "Helper JavaScript for manipulate DOM and the events",
+  "type": "module",
   "main": "index.js",
+  "module": "index.js",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./*.js": "./*.js",
+    "./*": "./*.js"
+  },
+  "files": [
+    "index.js",
+    "DOM.js",
+    "BaseApp",
+    "Helper",
+    "README.md",
+    "ARCHITECTURE.md"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tups/beekube-dom.git"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "watch": "cross-env NODE_ENV=development webpack --config webpack.config.js --mode=development --devtool source-map --debug --watch --display-error-details"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "watch": "cross-env NODE_ENV=development webpack --config webpack.config.js --mode=development --devtool source-map --watch"
   },
   "keywords": [
     "DOM",
@@ -19,7 +38,11 @@
   ],
   "author": "Damien TUPINIER",
   "license": "MIT",
-  "devDependencies": {},
+  "devDependencies": {
+    "@vitest/coverage-v8": "^2.1.9",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.9"
+  },
   "dependencies": {
     "js-struct-compare": "^1.0.0"
   }

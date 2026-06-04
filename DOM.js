@@ -1,4 +1,4 @@
-import {getContentVariable} from "./Helper/String";
+import {getContentVariable} from "./Helper/String.js";
 
 /**
  * Créer un élement DOM en JSON
@@ -99,7 +99,9 @@ function CreateElementDOM(dataJson, parentElement, type, indexInsert) {
                         switch (attribute) {
                             case 'children':
                                 let children = new CreateElementDOM(elemJSON[attribute], elem, thisType);
-                                _this.event.concat(children.event);
+                                // concat() retourne un NOUVEAU tableau : il faut réassigner,
+                                // sinon les écouteurs des enfants ne sont jamais collectés (fuite).
+                                _this.event = _this.event.concat(children.event);
                                 thisDOM[typeElementKey]['children'] = children.DOM;
                                 break;
                             case 'textContent':
@@ -124,7 +126,9 @@ function CreateElementDOM(dataJson, parentElement, type, indexInsert) {
 
                                 break;
                             default:
-                                _this.event.concat(
+                                // Réassignation indispensable (concat ne mute pas) pour
+                                // pouvoir retirer ces écouteurs via removeEvent().
+                                _this.event = _this.event.concat(
                                   setAttribute(elem, attribute, elemJSON[attribute])
                                 );
                                 break;
@@ -193,6 +197,14 @@ function setAttribute(element, attributeName, attributeValue) {
 
         case 'function':
             element.addEventListener(attributeName, attributeValue, false);
+            // On enregistre aussi les écouteurs passés sous forme de fonction,
+            // sinon removeEvent() ne peut pas les retirer (fuite mémoire).
+            event.push({
+                'element': element,
+                'type': attributeName,
+                'listener': attributeValue,
+                'options': false
+            });
             break;
 
         case 'object':
