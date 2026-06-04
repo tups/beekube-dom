@@ -117,24 +117,20 @@ describe('[engine] suppression d\'un enfant (removeLink)', () => {
 });
 
 describe('[engine] réordonnancement (onChangeOrder)', () => {
-  // LIMITATION DE CONCEPTION documentée (voir AUDIT.md §Réordonnancement) :
-  // getAssignKeyTemplate transforme les enfants keyés en OBJET indexé par clé ;
-  // js-struct-compare est insensible à l'ordre des clés → un simple réordonnancement
-  // n'émet AUCUNE Difference structurelle. Le DOM n'est donc PAS réordonné par le moteur.
-  // C'est pourquoi example/Links.js délègue le déplacement visuel à Sortable.
-  it('réordonne l\'état sans planter ; le DOM keyé n\'est pas réordonné (limitation)', () => {
+  // Le DOM keyé est désormais réordonné par la passe de réconciliation post-diff
+  // (cf. RESEARCH-keyed-reconciliation.md + tests/reconciliation.test.js).
+  it('réordonne le DOM keyé pour coller au nouvel ordre', () => {
     const { parent, list } = mountList([
       { uid: 'a', label: 'A' }, { uid: 'b', label: 'B' }, { uid: 'c', label: 'C' },
     ]);
     expect(() => list.reorder(['c', 'a', 'b'])).not.toThrow();
 
-    // L'état sérialisé (input caché) reflète bien le nouvel ordre...
+    // L'état sérialisé (input caché) reflète le nouvel ordre...
     const data = JSON.parse(parent.querySelector('input[name=data]').value);
     expect(data.map(d => d.uid)).toEqual(['c', 'a', 'b']);
 
-    // ...mais les nœuds DOM keyés restent dans l'ordre initial (réconciliation
-    // insensible à l'ordre). Le déplacement visuel est à la charge du consommateur.
-    expect(uids(parent)).toEqual(['a', 'b', 'c']);
+    // ...et les nœuds DOM keyés sont réordonnés en conséquence.
+    expect(uids(parent)).toEqual(['c', 'a', 'b']);
   });
 });
 

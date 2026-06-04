@@ -369,10 +369,135 @@ DOMModule.prototype.render = function (context = null, templateCompare = null) {
     context.DOMElement = new CreateElementDOM(templateWithVariables, context.parentNode, null, context.nodeIndex);
   }
 
+  // Passe de réconciliation keyée : un pur réordonnancement d'une liste keyée n'émet
+  // aucune Difference (js-struct-compare est insensible à l'ordre des clés). Cette passe
+  // additive réaligne donc l'ordre du DOM sur l'ordre VOULU du template, uniquement via
+  // insertBefore sur des nœuds existants (préserve l'état natif), de façon idempotente.
+  // L'ordre voulu vient du template fourni au render (templateCompare.template) car, faute
+  // de Difference, context.template n'est PAS mis à jour lors d'un réordre.
+  if (context.DOMElement && context.DOMElement.DOM) {
+    const desiredTemplate = (templateCompare && templateCompare.template)
+      ? templateCompare.template
+      : context.template;
+    reconcileKeyedOrder(desiredTemplate, context.DOMElement.DOM);
+  }
+
   // Toujours rafraîchir la liste des nœuds racine : auparavant figée au premier rendu,
   // elle devenait périmée après chaque mise à jour (cause de crashs dans afterRender/afterMount).
   context.elements = getFirstLevelDOMElements(context);
 };
+
+/**
+ * Réconciliation keyée : réordonne le DOM pour coller à l'ordre des clés du template.
+ * Parcourt récursivement les groupes d'enfants keyés et n'émet que des insertBefore sur
+ * des nœuds existants. Ne crée ni ne supprime rien (le diff s'en charge déjà). Idempotente.
+ * @param templateGroup objet keyé { cle: { tag: {...children} } | { Component: {...} } }
+ * @param domGroup map DOM keyée correspondante (context.DOMElement.DOM)
+ */
+function reconcileKeyedOrder(templateGroup, domGroup) {
+  if (!templateGroup || !domGroup || typeof templateGroup !== 'object') {
+    return;
+  }
+  // 1. Réordonner les frères de CE groupe selon l'ordre du template
+  reorderKeyedGroup(templateGroup, domGroup);
+  // 2. Descendre récursivement dans les sous-groupes 'children'
+  for (const key in templateGroup) {
+    if (!templateGroup.hasOwnProperty(key)) continue;
+    const childTemplate = getTemplateChildren(templateGroup[key]);
+    const childDom = getDomChildren(domGroup[key]);
+    if (childTemplate && childDom) {
+      reconcileKeyedOrder(childTemplate, childDom);
+    }
+  }
+}
+
+/** Récupère le sous-objet keyé `children` d'une entrée de template (forme élément). */
+function getTemplateChildren(templateEntry) {
+  if (!templateEntry || typeof templateEntry !== 'object') return null;
+  for (const tag in templateEntry) {
+    if (!templateEntry.hasOwnProperty(tag)) continue;
+    const node = templateEntry[tag];
+    if (node && typeof node === 'object' && node.children && typeof node.children === 'object') {
+      return node.children;
+    }
+  }
+  return null;
+}
+
+/** Récupère la sous-map DOM `children` d'une entrée de la map DOM (forme élément). */
+function getDomChildren(domEntry) {
+  if (!domEntry || typeof domEntry !== 'object' || domEntry instanceof Component) {
+    return null;
+  }
+  const tag = Object.keys(domEntry)[0];
+  const node = tag ? domEntry[tag] : null;
+  return node && node.children && typeof node.children === 'object' ? node.children : null;
+}
+
+/**
+ * Résout une entrée de la map DOM en son/ses nœud(s) DOM réel(s).
+ * Gère les 3 formes : Component (multi-racines), élément { tag: { DOM } }, et le
+ * wrapper CreateElementDOM (créé lors d'un ajout via le diff).
+ * @returns {Element[]|null}
+ */
+function resolveKeyNodes(domEntry) {
+  if (domEntry == null || typeof domEntry !== 'object') return null;
+
+  if (domEntry instanceof Component) {
+    const els = domEntry.DOMModule && domEntry.DOMModule.elements;
+    return els && els.length ? els.filter(Boolean) : null;
+  }
+
+  if (domEntry instanceof CreateElementDOM) {
+    let nodes = [];
+    for (const k in domEntry.DOM) {
+      const sub = resolveKeyNodes(domEntry.DOM[k]);
+      if (sub) nodes = nodes.concat(sub);
+    }
+    return nodes.length ? nodes : null;
+  }
+
+  const tag = Object.keys(domEntry)[0];
+  const node = tag ? domEntry[tag] : null;
+  return node && node.DOM ? [node.DOM] : null;
+}
+
+/**
+ * Réordonne les nœuds d'un groupe keyé pour coller à l'ordre des clés du template.
+ * N'émet que des insertBefore, et seulement pour les nœuds réellement mal placés (idempotent).
+ */
+function reorderKeyedGroup(templateGroup, domGroup) {
+  const desired = [];
+  const blocks = {};
+  for (const key in templateGroup) {
+    if (!templateGroup.hasOwnProperty(key)) continue;
+    if (domGroup[key] == null) continue;
+    const nodes = resolveKeyNodes(domGroup[key]);
+    if (nodes && nodes.length) {
+      desired.push(key);
+      blocks[key] = nodes;
+    }
+  }
+  if (desired.length < 2) return;
+
+  const parent = blocks[desired[0]][0].parentNode;
+  if (!parent) return;
+
+  // Placement depuis la fin : on ancre chaque bloc avant le début du suffixe déjà ordonné.
+  // `anchor` = premier nœud du suffixe correctement placé.
+  let anchor = null;
+  for (let i = desired.length - 1; i >= 0; i--) {
+    const block = blocks[desired[i]];
+    for (let b = block.length - 1; b >= 0; b--) {
+      const node = block[b];
+      if (node.parentNode !== parent) continue; // nœud étranger/détaché : on ne le déplace pas
+      if (node.nextSibling !== anchor) {
+        parent.insertBefore(node, anchor);
+      }
+      anchor = node;
+    }
+  }
+}
 
 
 function filterDeleted(value) {
