@@ -392,12 +392,16 @@ b.selector.getElement('title'); // ".card__title"  (pour querySelector)
 
 ---
 
-## 13. Limitations connues
+## 13. Réordonnancement keyé & limitations connues
 
-- **Réordonnancement de listes keyées** : comme les enfants keyés deviennent un *objet indexé par
-  clé*, `js-struct-compare` est insensible à l'ordre → un simple réordonnancement n'émet aucune
-  différence et **le DOM n'est pas réordonné** par le moteur. Le déplacement visuel est à la charge
-  du consommateur (cf. `example/Links.js` qui utilise Sortable). Voir `AUDIT.md` §4.
+- **Réordonnancement de listes keyées** ✅ **supporté**. Comme les enfants keyés deviennent un
+  *objet indexé par clé*, `js-struct-compare` est insensible à l'ordre et un pur réordonnancement
+  n'émet aucune différence. Une **passe de réconciliation post-diff** (`reconcileKeyedOrder` dans
+  `DOMModule.render`) réaligne donc l'ordre du DOM sur celui du template : elle déplace les nœuds
+  existants via `insertBefore` (jamais de recréation → focus/état préservés), de façon **idempotente**
+  (cohabite avec un drag externe type Sortable : 0 déplacement si déjà ordonné) et en **minimisant**
+  les déplacements via la plus longue sous-suite croissante (LIS). Voir
+  [`RESEARCH-keyed-reconciliation.md`](./RESEARCH-keyed-reconciliation.md) et `tests/reconciliation.test.js`.
 - **`innerHTML`** n'est pas assaini : à réserver à du contenu de confiance (cf. `AUDIT.md` §8).
 - Le diff profond de structures complexes (composants imbriqués + attributs profonds) reste la zone
   la moins couverte par les tests (cf. `AUDIT.md` §4–5).

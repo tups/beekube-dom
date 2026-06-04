@@ -1,7 +1,7 @@
 # Réconciliation keyée / réordonnancement DOM
 
 > Document de décision — beekube-dom
-> Statut : à évaluer avant implémentation
+> Statut : ✅ **implémenté** — option (c) passe post-diff + LIS (`reconcileKeyedOrder` dans `DOMModule.render`), couvert par `tests/reconciliation.test.js`.
 > Public : mainteneur
 > Note : numéros de ligne indicatifs (instantané au moment de la recherche) ; le code fait foi.
 
