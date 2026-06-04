@@ -1,7 +1,7 @@
 
 function BEM(module) {
     const core = {
-        'separateur' : {
+        'separator' : {
             'element': '__',
             'modifier': '--'
         },
@@ -19,16 +19,16 @@ function BEM(module) {
                     return module;
                 case 'element':
                     if (args.element != null) {
-                        return module + core.separateur.element + args.element;
+                        return module + core.separator.element + args.element;
                     }
                     return '';
                 case 'modifier':
                     if (args.element != null && args.modifier != null) {
-                        return module + core.separateur.element + args.element + core.separateur.modifier + args.modifier;
+                        return module + core.separator.element + args.element + core.separator.modifier + args.modifier;
                     }
 
                     if (args.modifier != null) {
-                        return module + core.separateur.modifier + args.modifier;
+                        return module + core.separator.modifier + args.modifier;
                     }
                     return '';
                 default:

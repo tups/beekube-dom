@@ -246,7 +246,7 @@ sequenceDiagram
     participant C as Component
     participant JSC as js-struct-compare
     participant DM as DOMModule
-    participant UV as reccursiveUpdateValuePath
+    participant UV as recursiveUpdateValuePath
     participant UD as updateValueInDOM
     participant DOM as DOM réel
 
@@ -260,7 +260,7 @@ sequenceDiagram
     DM->>DM: updateTemplate() → trie DELETED d'abord
     loop pour chaque Difference
         DM->>UV: updateValue(path, right, left, type)
-        UV->>UV: incrementeType() le long du chemin
+        UV->>UV: incrementType() le long du chemin
         UV->>UD: updateValueInDOM(...) (selon TYPE_*)
         UD->>DOM: remove / append / setAttribute / classList / textContent
     end
@@ -274,7 +274,7 @@ sequenceDiagram
 1. **`compare()`** produit une liste de `Difference` (chemin + ancienne/nouvelle valeur + type).
 2. **`updateTemplate()`** applique les suppressions (`TYPE_DELETED`) **avant** les autres,
    pour libérer les nœuds avant d'en ajouter.
-3. **`reccursiveUpdateValuePath()`** descend le chemin de la différence dans :
+3. **`recursiveUpdateValuePath()`** descend le chemin de la différence dans :
    - le **template de contexte** (`context.template`),
    - le **template cible** (`template`),
    - l'**arbre DOM interne** (`context.DOMElement.DOM`),
@@ -284,7 +284,7 @@ sequenceDiagram
 
 ---
 
-## 8. La machine à états des types (`incrementeType`)
+## 8. La machine à états des types (`incrementType`)
 
 Pendant la descente du chemin de diff, un « type courant » indique la nature du nœud
 qu'on manipule (liste de nœuds, élément, attribut, liste de classes, composant). Chaque clé

@@ -140,11 +140,11 @@ function getAssignKeyTemplate(json, setKey = true) {
 }
 
 function assignVariableTemplate(context) {
-  return reccursiveAssignVariables(context.template, context._variableRender, context, context.DOMElement, null);
+  return recursiveAssignVariables(context.template, context._variableRender, context, context.DOMElement, null);
 }
 
 
-function reccursiveAssignVariables(templateCurrent, templateRenderCurrent, context, DOMElementCurrent, elementParent = null) {
+function recursiveAssignVariables(templateCurrent, templateRenderCurrent, context, DOMElementCurrent, elementParent = null) {
 
   let newTemplateArray = {};
   let DOMElement = DOMElementCurrent === null ? null : cloneObject(DOMElementCurrent);
@@ -219,7 +219,7 @@ function reccursiveAssignVariables(templateCurrent, templateRenderCurrent, conte
               switch (attributeRender) {
                 // On boucle sur les enfants pour créer aussi les variables
                 case 'children':
-                  newTemplateArray[elementIndex][elementName][attributeRender] = reccursiveAssignVariables(
+                  newTemplateArray[elementIndex][elementName][attributeRender] = recursiveAssignVariables(
                     attributeTemplate,
                     variableNames,
                     context,
@@ -386,13 +386,13 @@ function filterOther(value) {
 /**
  *
  * @param context
- * @param diffenrenceList Difference[]
+ * @param differenceList Difference[]
  * @param template object
  */
-function updateTemplate(context, diffenrenceList, template) {
+function updateTemplate(context, differenceList, template) {
 
-  let deleted = diffenrenceList.filter(filterDeleted);
-  let others = diffenrenceList.filter(filterOther);
+  let deleted = differenceList.filter(filterDeleted);
+  let others = differenceList.filter(filterOther);
 
   let list = [...deleted, ...others];
 
@@ -427,7 +427,7 @@ const TYPE_COMPONENT = 5;
  * @param key
  * @returns {number}
  */
-function incrementeType(type, key) {
+function incrementType(type, key) {
   switch (type) {
     case TYPE_NODELIST:
       if (key === 'Component') {
@@ -692,7 +692,7 @@ function updateValueInDOM(oldValue, value, typeDiff, name, typeIndex, element, p
 }
 
 
-function reccursiveUpdateValuePath(contextTemplate, template, currentDOM, paths, right_value, left_value, typeIndex, typeDiff, parentElement = null, lastKey = null) {
+function recursiveUpdateValuePath(contextTemplate, template, currentDOM, paths, right_value, left_value, typeIndex, typeDiff, parentElement = null, lastKey = null) {
 
   let last = paths.length === 1;
   const currentPath = paths.slice();
@@ -712,7 +712,7 @@ function reccursiveUpdateValuePath(contextTemplate, template, currentDOM, paths,
 
 
   const keyTypeElement = currentTemplate[keypath] !== "undefined" && typeof currentTemplate[keypath] === "object" && currentTemplate[keypath].hasOwnProperty('Component') ? 'Component' : keypath;
-  typeIndex = incrementeType(typeIndex, keyTypeElement);
+  typeIndex = incrementType(typeIndex, keyTypeElement);
 
 
   // L'élement n'existe pas encore dans la template
@@ -780,7 +780,7 @@ function reccursiveUpdateValuePath(contextTemplate, template, currentDOM, paths,
           break;
       }
 
-      const dataChild = reccursiveUpdateValuePath(currentContextTemplate[keypath], currentTemplate[keypath], currentDOM, currentPath, right_value, left_value, typeIndex, typeDiff, currentParentElement, keypath);
+      const dataChild = recursiveUpdateValuePath(currentContextTemplate[keypath], currentTemplate[keypath], currentDOM, currentPath, right_value, left_value, typeIndex, typeDiff, currentParentElement, keypath);
       DOM[keypath] = dataChild.DOM;
       currentContextTemplate[keypath] = dataChild.contextTemplate;
       currentTemplate[keypath] = dataChild.template;
@@ -799,7 +799,7 @@ function reccursiveUpdateValuePath(contextTemplate, template, currentDOM, paths,
 
 function updateValue(context, paths, right_value, left_value, typeDiff, template) {
 
-  const data = reccursiveUpdateValuePath(context.template, template, context.DOMElement.DOM, paths, right_value, left_value, TYPE_NODELIST, typeDiff, context.parentNode);
+  const data = recursiveUpdateValuePath(context.template, template, context.DOMElement.DOM, paths, right_value, left_value, TYPE_NODELIST, typeDiff, context.parentNode);
 
   context.template = data.contextTemplate;
   context.DOMElement.DOM = data.DOM;
@@ -811,7 +811,7 @@ function updateValue(context, paths, right_value, left_value, typeDiff, template
  *
  * @param DOM
  */
-function deleteReccursiveDOM(DOM) {
+function deleteRecursiveDOM(DOM) {
   for (const index in DOM) {
     const element = DOM[index];
     if (element === null || typeof element !== 'object') {
@@ -837,7 +837,7 @@ function deleteReccursiveDOM(DOM) {
       // Descente récursive pour détruire d'éventuels composants imbriqués
       // avant de retirer le nœud parent.
       if (node.children) {
-        deleteReccursiveDOM(node.children);
+        deleteRecursiveDOM(node.children);
       }
       if (node.hasOwnProperty('DOM') && node.DOM && typeof node.DOM.remove === 'function') {
         node.DOM.remove();
@@ -849,7 +849,7 @@ function deleteReccursiveDOM(DOM) {
 DOMModule.prototype.deleteDOM = function () {
   if (this.DOMElement.DOM !== null) {
     this.DOMElement.removeEvent();
-    deleteReccursiveDOM(this.DOMElement.DOM);
+    deleteRecursiveDOM(this.DOMElement.DOM);
   }
 };
 

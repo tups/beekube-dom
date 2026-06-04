@@ -30,7 +30,7 @@ dont **la cause racine des plantages observés en usage réel** (listes dynamiqu
 
 1. **`cloneObject(null/undefined)` lève `TypeError`** (`Helper/Object.js:14`) — **cause racine la plus
    probable des crashs de listes dynamiques**. Pendant un diff où un sous-arbre n'existe que d'un
-   côté (ajout/suppression d'élément), `reccursiveUpdateValuePath` récurse avec une valeur
+   côté (ajout/suppression d'élément), `recursiveUpdateValuePath` récurse avec une valeur
    `undefined`, que `cloneObject` déréférence (`src.ownerDocument`).
 2. **Fuite d'écouteurs systématique** (`DOM.js`) — `_this.event.concat(...)` ne mutait pas le
    tableau (`concat` renvoie un nouveau tableau), et les écouteurs passés en fonction n'étaient
@@ -126,7 +126,7 @@ Légende statut : ✅ corrigé (+ test) · ⚠️ atténué · 📝 documenté/r
 | QUA-3 | P3 | `Helper/Object.js:22` | `target[prop]=[]` immédiatement écrasé (redondant) | ✅ supprimé |
 | QUA-4 | P3 | `Component.js:23` | JSDoc du constructeur dans le mauvais ordre des paramètres | ✅ corrigé |
 | QUA-5 | P3 | `DOMModule.js:323` | `getFirstLevelDOMElements` suppose une structure DOM pleine (plante sur Component de 1ᵉʳ niveau) | ✅ rendu défensif |
-| QUA-6 | P3 | `DOMModule.js` (global) | Fautes dans les identifiants (`reccursive`, `diffenrence`, `separateur`, `incremente`) | ⏭️ différé (renommage risqué, 0 gain fonctionnel) |
+| QUA-6 | P3 | `DOMModule.js`, `BEM.js` | Fautes dans les identifiants (`reccursive`→`recursive`, `diffenrence`→`difference`, `incrementeType`→`incrementType`, `separateur`→`separator`) | ✅ corrigé (refactor outillé, internes, 52 tests verts) |
 | QUA-7 | P3 | `Event.js:84,115` | `getEventObject(evt, options)` arg superflu + support legacy `document.fireEvent` (IE) | 📝 documenté |
 
 ---
@@ -134,7 +134,7 @@ Légende statut : ✅ corrigé (+ test) · ⚠️ atténué · 📝 documenté/r
 ## 4. Analyse du moteur de diff (robustesse)
 
 Le chemin de mise à jour (`set props` → `compare` → `updateTemplate` →
-`reccursiveUpdateValuePath` → `updateValueInDOM`) est la partie la plus délicate. Les correctifs
+`recursiveUpdateValuePath` → `updateValueInDOM`) est la partie la plus délicate. Les correctifs
 **REL-1** (garde `cloneObject`), **REL-6** (classes en tableau) et **REL-3** (`elements` rafraîchi)
 ont été **validés sur des scénarios réalistes** reproduisant `Links.js` (voir
 `tests/engine.scenarios.test.js`) : montage de N enfants keyés, **ajout**, **suppression**,

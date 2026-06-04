@@ -67,3 +67,6 @@ typings/
 /webpack.config.js
 /js/
 /test/
+
+### Claude Code (fichiers runtime locaux)
+.claude/

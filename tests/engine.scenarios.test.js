@@ -5,7 +5,7 @@
  * DOMModule.elements dans les hooks.
  *
  * Objectif : exercer le chemin de mise à jour (compare → updateTemplate →
- * reccursiveUpdateValuePath → updateValueInDOM) là où les crashs se produisent.
+ * recursiveUpdateValuePath → updateValueInDOM) là où les crashs se produisent.
  */
 import { describe, it, expect, vi } from 'vitest';
 import Component from '../BaseApp/Component.js';
