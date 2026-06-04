@@ -464,7 +464,9 @@ function resolveKeyNodes(domEntry) {
 
 /**
  * Réordonne les nœuds d'un groupe keyé pour coller à l'ordre des clés du template.
- * N'émet que des insertBefore, et seulement pour les nœuds réellement mal placés (idempotent).
+ * N'émet que des insertBefore, et MINIMISE le nombre de déplacements via la plus longue
+ * sous-suite croissante (LIS) : les nœuds déjà dans le bon ordre relatif ne bougent pas.
+ * Idempotent (DOM déjà ordonné ⇒ 0 déplacement).
  */
 function reorderKeyedGroup(templateGroup, domGroup) {
   const desired = [];
@@ -483,20 +485,73 @@ function reorderKeyedGroup(templateGroup, domGroup) {
   const parent = blocks[desired[0]][0].parentNode;
   if (!parent) return;
 
-  // Placement depuis la fin : on ancre chaque bloc avant le début du suffixe déjà ordonné.
-  // `anchor` = premier nœud du suffixe correctement placé.
-  let anchor = null;
-  for (let i = desired.length - 1; i >= 0; i--) {
-    const block = blocks[desired[i]];
+  // Ne garder que les blocs dont le premier nœud est bien un enfant direct du parent commun.
+  const keys = desired.filter(k => blocks[k][0].parentNode === parent);
+  if (keys.length < 2) return;
+
+  // Ordre DOM courant : position de chaque clé (par son premier nœud) parmi les enfants du parent.
+  const posByKey = new Map();
+  const firstNodeToKey = new Map();
+  for (const k of keys) firstNodeToKey.set(blocks[k][0], k);
+  let idx = 0;
+  for (let n = parent.firstChild; n; n = n.nextSibling) {
+    const k = firstNodeToKey.get(n);
+    if (k !== undefined) posByKey.set(k, idx++);
+  }
+
+  // seq[i] = position DOM courante de la i-ème clé VOULUE (permutation de 0..n-1).
+  const seq = keys.map(k => posByKey.get(k));
+
+  // LIS sur seq : indices (dans `keys`) des blocs déjà en ordre relatif → on ne les déplace PAS.
+  const keepIdx = longestIncreasingSubsequenceIndices(seq);
+  let j = keepIdx.length - 1;
+
+  // Parcours arrière : l'ancre est le premier nœud du bloc suivant (déjà placé).
+  for (let i = keys.length - 1; i >= 0; i--) {
+    const anchor = (i + 1 < keys.length) ? blocks[keys[i + 1]][0] : null;
+    if (j >= 0 && i === keepIdx[j]) {
+      j--; // dans la LIS : reste en place
+      continue;
+    }
+    const block = blocks[keys[i]];
     for (let b = block.length - 1; b >= 0; b--) {
       const node = block[b];
-      if (node.parentNode !== parent) continue; // nœud étranger/détaché : on ne le déplace pas
-      if (node.nextSibling !== anchor) {
-        parent.insertBefore(node, anchor);
-      }
-      anchor = node;
+      if (node.parentNode !== parent) continue;
+      parent.insertBefore(node, anchor);
     }
   }
+}
+
+/**
+ * Indices de la plus longue sous-suite strictement croissante de `arr` (O(n log n)).
+ * `arr` est une permutation d'entiers distincts. Renvoie les indices (dans `arr`), croissants.
+ */
+function longestIncreasingSubsequenceIndices(arr) {
+  const n = arr.length;
+  const predecessor = new Array(n).fill(-1);
+  const tails = []; // tails[k] = index dans arr du plus petit "tail" d'une sous-suite de longueur k+1
+  for (let i = 0; i < n; i++) {
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[tails[mid]] < arr[i]) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    if (lo > 0) predecessor[i] = tails[lo - 1];
+    tails[lo] = i;
+  }
+  const result = [];
+  let k = tails.length ? tails[tails.length - 1] : -1;
+  while (k >= 0) {
+    result.push(k);
+    k = predecessor[k];
+  }
+  result.reverse();
+  return result;
 }
 
 

@@ -6,7 +6,7 @@
  * idempotente (cohabitation avec un lib de drag type Sortable) et en préservant
  * l'état natif (identité de nœud, focus).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import Component from '../BaseApp/Component.js';
 
 let destroyed = [];
@@ -168,6 +168,33 @@ describe('[reconciliation] ajout + déplacement dans le même cycle', () => {
     const { parent, list } = mount(ABC);
     list.addAndReorder({ uid: 'd', label: 'D' }, ['d', 'b', 'a', 'c']);
     expect(order(parent)).toEqual(['d', 'b', 'a', 'c']);
+  });
+});
+
+describe('[reconciliation] minimisation des déplacements (LIS)', () => {
+  it('remonter un seul élément en tête n\'émet qu\'UN seul insertBefore', () => {
+    const { list } = mount([
+      { uid: 'a', label: 'A' }, { uid: 'b', label: 'B' },
+      { uid: 'c', label: 'C' }, { uid: 'd', label: 'D' },
+    ]);
+    // Pur réordre : aucune création DOM → tous les insertBefore viennent de la passe.
+    const spy = vi.spyOn(window.Node.prototype, 'insertBefore');
+    list.reorder(['d', 'a', 'b', 'c']); // d remonte : 1 déplacement optimal
+    const calls = spy.mock.calls.length;
+    spy.mockRestore();
+    expect(calls).toBe(1);
+  });
+
+  it('envoyer un seul élément en fin n\'émet qu\'UN seul insertBefore', () => {
+    const { list } = mount([
+      { uid: 'a', label: 'A' }, { uid: 'b', label: 'B' },
+      { uid: 'c', label: 'C' }, { uid: 'd', label: 'D' },
+    ]);
+    const spy = vi.spyOn(window.Node.prototype, 'insertBefore');
+    list.reorder(['b', 'c', 'd', 'a']); // a descend : 1 déplacement optimal
+    const calls = spy.mock.calls.length;
+    spy.mockRestore();
+    expect(calls).toBe(1);
   });
 });
 
