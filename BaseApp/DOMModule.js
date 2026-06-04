@@ -469,6 +469,10 @@ function resolveKeyNodes(domEntry) {
  * Idempotent (DOM déjà ordonné ⇒ 0 déplacement).
  */
 function reorderKeyedGroup(templateGroup, domGroup) {
+  // L'ordre voulu est l'ordre d'énumération des clés du template (= ordre d'insertion).
+  // LIMITATION : pour des clés ENTIÈRES ("0","1",…) JS énumère en ordre numérique croissant,
+  // pas en ordre d'insertion → l'ordre voulu serait faux. Utiliser des clés `key` explicites
+  // NON numériques (ex. "Item"+uid), comme le fait l'usage réel. Voir RESEARCH-keyed-reconciliation.md.
   const desired = [];
   const blocks = {};
   for (const key in templateGroup) {
@@ -514,7 +518,9 @@ function reorderKeyedGroup(templateGroup, domGroup) {
       continue;
     }
     const block = blocks[keys[i]];
-    for (let b = block.length - 1; b >= 0; b--) {
+    // Itération AVANT : avec une ancre fixe, insérer dans l'ordre préserve l'ordre interne
+    // du bloc (cas des composants multi-racines).
+    for (let b = 0; b < block.length; b++) {
       const node = block[b];
       if (node.parentNode !== parent) continue;
       parent.insertBefore(node, anchor);

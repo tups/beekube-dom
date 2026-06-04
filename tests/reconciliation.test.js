@@ -198,6 +198,43 @@ describe('[reconciliation] minimisation des déplacements (LIS)', () => {
   });
 });
 
+describe('[reconciliation] composants multi-racines', () => {
+  // Un composant qui rend PLUSIEURS nœuds racine : la passe doit déplacer tout le bloc
+  // ensemble, en préservant l'ordre interne des racines.
+  class Multi extends Component {
+    constructor(s, e) { super(Object.assign({ uid: '' }, s), e); }
+    render() {
+      return [
+        { div: { 'class': 'm', 'data-uid': this.props.uid + '-1' } },
+        { div: { 'class': 'm', 'data-uid': this.props.uid + '-2' } },
+      ];
+    }
+  }
+  class MultiList extends Component {
+    constructor(s, e) { super(Object.assign({ items: [] }, s), e); }
+    reorder(order) {
+      const s = this.props;
+      s.items = order.map(uid => s.items.find(it => it.uid === uid)).filter(Boolean);
+      this.props = s;
+    }
+    render() {
+      const children = this.props.items.map(it => ({
+        Component: { key: 'M' + it.uid, id: 'M' + it.uid, function: Multi.bind(null, { uid: it.uid }) },
+      }));
+      return [{ div: { 'class': 'mlist', children } }];
+    }
+  }
+
+  it('déplace les racines d\'un composant multi-racines en bloc, ordre interne préservé', () => {
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    const list = new MultiList({ items: [{ uid: 'a' }, { uid: 'b' }, { uid: 'c' }] }, parent);
+    list.reorder(['c', 'a', 'b']);
+    const got = Array.from(parent.querySelectorAll('.m')).map(n => n.getAttribute('data-uid'));
+    expect(got).toEqual(['c-1', 'c-2', 'a-1', 'a-2', 'b-1', 'b-2']);
+  });
+});
+
 describe('[reconciliation] robustesse', () => {
   it('ne plante pas avec des clés dupliquées', () => {
     const { parent, list } = mount(ABC);

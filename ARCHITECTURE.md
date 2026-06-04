@@ -402,6 +402,11 @@ b.selector.getElement('title'); // ".card__title"  (pour querySelector)
   (cohabite avec un drag externe type Sortable : 0 déplacement si déjà ordonné) et en **minimisant**
   les déplacements via la plus longue sous-suite croissante (LIS). Voir
   [`RESEARCH-keyed-reconciliation.md`](./RESEARCH-keyed-reconciliation.md) et `tests/reconciliation.test.js`.
+  *Pré-requis* : utiliser des clés (`key`) explicites **non numériques** (ex. `"Item"+uid`) — des
+  clés entières seraient ré-énumérées en ordre numérique et fausseraient l'ordre voulu.
+  *Cohabitation Sortable* : la passe est idempotente (0 déplacement si déjà ordonné) ; la mitigation
+  « après commit d'état / opt-out par conteneur » contre un re-render en plein drag n'est pas encore
+  implémentée — à valider sur le projet consommateur avant publication.
 - **`innerHTML`** n'est pas assaini : à réserver à du contenu de confiance (cf. `AUDIT.md` §8).
 - Le diff profond de structures complexes (composants imbriqués + attributs profonds) reste la zone
   la moins couverte par les tests (cf. `AUDIT.md` §4–5).
