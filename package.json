@@ -42,11 +42,11 @@
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^9.39.4",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitest/coverage-v8": "^4.1.8",
     "eslint": "^9.39.4",
     "globals": "^17.6.0",
     "jsdom": "^25.0.1",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.8"
   },
   "dependencies": {
     "js-struct-compare": "^1.0.0"
